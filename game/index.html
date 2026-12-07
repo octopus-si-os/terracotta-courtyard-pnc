@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terracotta Courtyard — The Kiln-Master's Alibi</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main id="game-shell" aria-label="Terracotta Courtyard Point-and-Click Adventure">
+    <div id="stage-frame">
+      <canvas id="scene-canvas" width="1280" height="720" aria-label="Interactive adventure scene"></canvas>
+
+      <header id="top-hud">
+        <div id="scene-plaque" role="status">
+          <span class="plaque-crest" aria-hidden="true">☀</span>
+          <div class="plaque-copy">
+            <span id="game-title-tag">TERRACOTTA COURTYARD</span>
+            <span id="scene-name">The Tile Courtyard — Morning Sun</span>
+          </div>
+        </div>
+        <nav id="hud-controls" aria-label="Game controls">
+          <button id="btn-notebook" class="hud-btn" type="button" title="Field Notebook (J)">Notebook <kbd>J</kbd></button>
+          <button id="btn-pins" class="hud-btn" type="button" title="Highlight Hotspots (Tab)">Pins <kbd>Tab</kbd></button>
+          <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)">Sound <kbd>M</kbd></button>
+        </nav>
+      </header>
+
+      <div id="cursor-badge" class="hidden" aria-hidden="true">
+        <span id="cursor-verb">EXAMINE</span>
+        <span class="cursor-sep">·</span>
+        <span id="cursor-target">Cracked Amphora</span>
+      </div>
+
+      <section id="kiln-dial-panel" class="floating-panel hidden" aria-label="Firing Temperature Dial">
+        <div class="panel-header">
+          <div>
+            <span class="panel-kicker">KILN CONTROL</span>
+            <h2>Firing Temperature Dial</h2>
+          </div>
+          <button id="btn-close-dial" class="icon-close" type="button" aria-label="Close dial">✕</button>
+        </div>
+        <div class="dial-face-wrap">
+          <canvas id="kiln-dial-canvas" width="248" height="172"></canvas>
+        </div>
+        <p id="dial-note" class="dial-note">Set the true vitrification mark to release the flue catch.</p>
+        <div class="dial-buttons" role="group" aria-label="Temperature marks">
+          <button class="dial-temp-btn" data-temp="840" type="button">840°C<small>Low Slip</small></button>
+          <button class="dial-temp-btn" data-temp="980" type="button">980°C<small>Bisque</small></button>
+          <button class="dial-temp-btn" data-temp="1120" type="button">1120°C<small>Cobalt</small></button>
+        </div>
+        <button id="btn-fire-latch" class="primary-action-btn" type="button">Test Flue Counterweight</button>
+      </section>
+
+      <aside id="notebook-panel" class="floating-panel hidden" aria-label="Ines Solano Field Notebook">
+        <div class="panel-header">
+          <div>
+            <span class="panel-kicker">RESTORER'S LEDGER</span>
+            <h2>Field Notebook</h2>
+          </div>
+          <button id="btn-close-notebook" class="icon-close" type="button" aria-label="Close notebook">✕</button>
+        </div>
+        <div class="notebook-columns">
+          <div class="notebook-col">
+            <h3>Verified Clues</h3>
+            <ul id="clue-list"></ul>
+          </div>
+          <div class="notebook-col">
+            <h3>Witness Memory</h3>
+            <ul id="memory-list"></ul>
+          </div>
+        </div>
+        <p id="current-lead" class="lead-strip"></p>
+      </aside>
+
+      <div id="choice-tray" class="hidden" role="group" aria-label="Dialogue choices"></div>
+
+      <section id="dialogue-banner" aria-live="polite">
+        <div id="portrait-frame">
+          <canvas id="portrait-canvas" width="96" height="96"></canvas>
+        </div>
+        <div id="dialogue-body">
+          <div class="dialogue-meta">
+            <span id="dialogue-speaker">INES SOLANO</span>
+            <span id="dialogue-tag">Art Restorer</span>
+          </div>
+          <p id="dialogue-text"></p>
+        </div>
+        <button id="btn-next-line" class="next-pill hidden" type="button">Continue ▸</button>
+      </section>
+
+      <footer id="inventory-strip" aria-label="Inventory">
+        <div class="inv-header">
+          <span class="inv-label">SATCHEL</span>
+          <span id="inv-hint">Click an item to use it</span>
+        </div>
+        <div id="inventory-slots" role="list"></div>
+        <div id="room-nav-pills" aria-label="Quick room status">
+          <span id="clue-counter">Clues: 0/5</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
