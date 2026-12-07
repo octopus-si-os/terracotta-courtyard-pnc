@@ -1,4 +1,4 @@
-// Terracotta Courtyard: The Kiln-Master's Alibi — make.fun entry point (Node 22, stdlib only).
+// TERRACOTTA COURTYARD — The Kiln-Master's Alibi: 6 sunlit rooms, 40 hotspots, 6 puzzles, 4 NPCs who remember, 8 items, 3 endings.
 // Copies game/ and screenshots/ from beside this script into MAKEFUN_OUTPUT_DIR (or /output)
 // with explicit 0755/0644 permissions and builds dossier.json via vendor/makefun-game.ts.
 

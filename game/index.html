@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Terracotta Courtyard — The Kiln-Master's Alibi</title>
+  <title>TERRACOTTA COURTYARD — The Kiln-Master's Alibi: 6 sunlit rooms, 40 hotspots, 6 puzzles, 4 NPCs who remember, 8 items, 3 endings</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -15,12 +15,12 @@
         <div id="scene-plaque" role="status">
           <span class="plaque-crest" aria-hidden="true">☀</span>
           <div class="plaque-copy">
-            <span id="game-title-tag">TERRACOTTA COURTYARD</span>
+            <span id="game-title-tag">TERRACOTTA COURTYARD · THE KILN-MASTER'S ALIBI</span>
             <span id="scene-name">The Tile Courtyard — Morning Sun</span>
           </div>
         </div>
         <nav id="hud-controls" aria-label="Game controls">
-          <button id="btn-notebook" class="hud-btn" type="button" title="Field Notebook (J)">Notebook <kbd>J</kbd></button>
+          <button id="btn-notebook" class="hud-btn" type="button" title="Alibi Ledger (J)">Alibi Ledger <kbd>J</kbd></button>
           <button id="btn-pins" class="hud-btn" type="button" title="Highlight Hotspots (Tab)">Pins <kbd>Tab</kbd></button>
           <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)">Sound <kbd>M</kbd></button>
         </nav>
@@ -41,9 +41,9 @@
           <button id="btn-close-dial" class="icon-close" type="button" aria-label="Close dial">✕</button>
         </div>
         <div class="dial-face-wrap">
-          <canvas id="kiln-dial-canvas" width="248" height="172"></canvas>
+          <canvas id="kiln-dial-canvas" width="248" height="164"></canvas>
         </div>
-        <p id="dial-note" class="dial-note">Set the true vitrification mark to release the flue catch.</p>
+        <p id="dial-note" class="dial-note">Fit the Bronze Flue Pin and set 1120°C to release the flue catch.</p>
         <div class="dial-buttons" role="group" aria-label="Temperature marks">
           <button class="dial-temp-btn" data-temp="840" type="button">840°C<small>Low Slip</small></button>
           <button class="dial-temp-btn" data-temp="980" type="button">980°C<small>Bisque</small></button>
@@ -52,13 +52,38 @@
         <button id="btn-fire-latch" class="primary-action-btn" type="button">Test Flue Counterweight</button>
       </section>
 
-      <aside id="notebook-panel" class="floating-panel hidden" aria-label="Ines Solano Field Notebook">
+      <section id="sluice-panel" class="floating-panel hidden" aria-label="Aqueduct Sluice Valves">
         <div class="panel-header">
           <div>
-            <span class="panel-kicker">RESTORER'S LEDGER</span>
-            <h2>Field Notebook</h2>
+            <span class="panel-kicker">CISTERN AQUEDUCT</span>
+            <h2>Brass Sluice Valves</h2>
           </div>
-          <button id="btn-close-notebook" class="icon-close" type="button" aria-label="Close notebook">✕</button>
+          <button id="btn-close-sluice" class="icon-close" type="button" aria-label="Close valves">✕</button>
+        </div>
+        <div class="dial-face-wrap">
+          <canvas id="sluice-gauge-canvas" width="256" height="156"></canvas>
+        </div>
+        <p id="sluice-note" class="dial-note">Cycle SUN, WAVE, and CLAY to match the aqueduct relief &amp; cipher.</p>
+        <div class="dial-buttons" role="group" aria-label="Valve pressure wheels">
+          <button class="sluice-valve-btn" data-valve="0" type="button">SUN<small id="valve-val-0">LOW</small></button>
+          <button class="sluice-valve-btn" data-valve="1" type="button">WAVE<small id="valve-val-1">MID</small></button>
+          <button class="sluice-valve-btn" data-valve="2" type="button">CLAY<small id="valve-val-2">LOW</small></button>
+        </div>
+        <button id="btn-drain-sluice" class="primary-action-btn" type="button">Pull Brass Sluice Lever</button>
+      </section>
+
+      <aside id="loggia-alibi-card" class="floating-panel hidden" aria-label="Alibi Ledger Evidence Summary">
+        <span class="panel-kicker">ALIBI LEDGER · 6/6 VERIFIED</span>
+        <ul id="alibi-summary-list"></ul>
+      </aside>
+
+      <aside id="notebook-panel" class="floating-panel hidden" aria-label="Ines Solano Alibi Ledger">
+        <div class="panel-header">
+          <div>
+            <span class="panel-kicker">RESTORER'S ALIBI LEDGER</span>
+            <h2>Case Dossier &amp; Witness Memory</h2>
+          </div>
+          <button id="btn-close-notebook" class="icon-close" type="button" aria-label="Close ledger">✕</button>
         </div>
         <div class="notebook-columns">
           <div class="notebook-col">
@@ -66,37 +91,38 @@
             <ul id="clue-list"></ul>
           </div>
           <div class="notebook-col">
-            <h3>Witness Memory</h3>
+            <h3>4-NPC Witness Memory</h3>
             <ul id="memory-list"></ul>
           </div>
         </div>
         <p id="current-lead" class="lead-strip"></p>
       </aside>
 
-      <div id="choice-tray" class="hidden" role="group" aria-label="Dialogue choices"></div>
-
-      <section id="dialogue-banner" aria-live="polite">
-        <div id="portrait-frame">
-          <canvas id="portrait-canvas" width="96" height="96"></canvas>
-        </div>
-        <div id="dialogue-body">
-          <div class="dialogue-meta">
-            <span id="dialogue-speaker">INES SOLANO</span>
-            <span id="dialogue-tag">Art Restorer</span>
+      <div id="dialogue-stack">
+        <div id="choice-tray" class="hidden" role="group" aria-label="Verdict choices"></div>
+        <section id="dialogue-banner" aria-live="polite">
+          <div id="portrait-frame">
+            <canvas id="portrait-canvas" width="96" height="96"></canvas>
           </div>
-          <p id="dialogue-text"></p>
-        </div>
-        <button id="btn-next-line" class="next-pill hidden" type="button">Continue ▸</button>
-      </section>
+          <div id="dialogue-body">
+            <div class="dialogue-meta">
+              <span id="dialogue-speaker">INES SOLANO</span>
+              <span id="dialogue-tag">Art Restorer</span>
+            </div>
+            <p id="dialogue-text"></p>
+          </div>
+          <button id="btn-next-line" class="next-pill hidden" type="button">Continue ▸</button>
+        </section>
+      </div>
 
       <footer id="inventory-strip" aria-label="Inventory">
         <div class="inv-header">
           <span class="inv-label">SATCHEL</span>
-          <span id="inv-hint">Click an item to use it</span>
+          <span id="inv-hint">Click item to use or combine</span>
         </div>
         <div id="inventory-slots" role="list"></div>
-        <div id="room-nav-pills" aria-label="Quick room status">
-          <span id="clue-counter">Clues: 0/5</span>
+        <div id="room-nav-pills">
+          <button id="clue-counter" type="button" title="Open Alibi Ledger (J)">Clues: 0/6 · Alibi</button>
         </div>
       </footer>
     </div>

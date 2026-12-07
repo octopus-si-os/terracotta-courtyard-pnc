@@ -1,13 +1,11 @@
-// Unified mouse and keyboard input controller (walk, act, double-click fast-walk, right-click cancel, hotkeys).
+// Unified mouse and keyboard input controller (walk, act, double-click fast-walk, right-click cancel, hotkeys 1-8).
 
 import { getActiveHotspots } from './sceneAtlas.js';
 
 export function hitTestHotspot(x, y, hotspots) {
   for (let i = hotspots.length - 1; i >= 0; i--) {
     const r = hotspots[i].rect;
-    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
-      return hotspots[i];
-    }
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return hotspots[i];
   }
   return null;
 }
@@ -16,6 +14,7 @@ export function attachInputManager(canvas, state, pointer, handlers) {
   let lastClickTime = 0;
   let lastClickX = 0;
   let lastClickY = 0;
+  let lastClickScene = null;
 
   function toStageCoords(ev) {
     const rect = canvas.getBoundingClientRect();
@@ -30,8 +29,7 @@ export function attachInputManager(canvas, state, pointer, handlers) {
     pointer.x = pt.x;
     pointer.y = pt.y;
     pointer.visible = true;
-    const hotspots = getActiveHotspots(state.sceneId, state);
-    pointer.hoveredHotspot = hitTestHotspot(pt.x, pt.y, hotspots);
+    pointer.hoveredHotspot = hitTestHotspot(pt.x, pt.y, getActiveHotspots(state.sceneId, state));
     handlers.onPointerUpdate();
   });
 
@@ -57,20 +55,18 @@ export function attachInputManager(canvas, state, pointer, handlers) {
 
     const now = performance.now();
     const isDouble =
-      now - lastClickTime < 340 && Math.hypot(pt.x - lastClickX, pt.y - lastClickY) < 28;
-    lastClickTime = now;
+      lastClickScene === state.sceneId &&
+      now - lastClickTime < 340 &&
+      Math.hypot(pt.x - lastClickX, pt.y - lastClickY) < 28;
+    lastClickTime = isDouble ? 0 : now;
+    lastClickScene = state.sceneId;
     lastClickX = pt.x;
     lastClickY = pt.y;
 
-    const hotspots = getActiveHotspots(state.sceneId, state);
-    const hit = hitTestHotspot(pt.x, pt.y, hotspots);
+    const hit = hitTestHotspot(pt.x, pt.y, getActiveHotspots(state.sceneId, state));
     pointer.hoveredHotspot = hit;
-
-    if (hit) {
-      handlers.onClickHotspot(hit, isDouble);
-    } else {
-      handlers.onClickFloor(pt.x, pt.y, isDouble);
-    }
+    if (hit) handlers.onClickHotspot(hit, isDouble);
+    else handlers.onClickFloor(pt.x, pt.y, isDouble);
   });
 
   canvas.addEventListener('contextmenu', (ev) => {
@@ -92,11 +88,9 @@ export function attachInputManager(canvas, state, pointer, handlers) {
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
       ev.preventDefault();
       handlers.onAdvanceDialogue();
-    } else if (ev.key >= '1' && ev.key <= '5') {
+    } else if (ev.key >= '1' && ev.key <= '8') {
       const idx = Number(ev.key) - 1;
-      if (state.inventory[idx]) {
-        handlers.onSelectItem(state.inventory[idx]);
-      }
+      if (state.inventory[idx]) handlers.onSelectItem(state.inventory[idx]);
     }
   });
 }

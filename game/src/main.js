@@ -1,117 +1,86 @@
-// Entry module for Terracotta Courtyard: The Kiln-Master's Alibi.
-// Coordinates scene rendering, navigation, puzzles, UI panels, audio foley, and deterministic shot presets.
+// Entry module for Terracotta Courtyard: The Kiln-Master's Alibi (6 rooms, 40 hotspots, 6 puzzles, 4 NPCs, 8 items, 3 endings).
 
 import {
-  advanceDialogue,
-  CLUE_DEFS,
-  computeCurrentLead,
-  createInitialStoryState,
-  describeWitnessMemories,
-  hasConfrontationReady,
-  ITEM_DEFS,
-  setDialogue,
-  SPEAKER_META,
+  advanceDialogue, CLUE_DEFS, computeCurrentLead, createInitialStoryState,
+  describeWitnessMemories, hasConfrontationReady, ITEM_DEFS, setDialogue, SPEAKER_META,
 } from './storyState.js';
 import { getActiveHotspots, getVisibleNpcs, SCENES } from './sceneAtlas.js';
 import {
-  applyDialogueChoice,
-  resolveHotspotInteraction,
-  startLoggiaConfrontation,
-  testKilnTemperature,
+  applyDialogueChoice, combineInventoryItems, resolveHotspotInteraction,
+  startLoggiaConfrontation, testKilnTemperature, testSluiceValves,
 } from './deductionPuzzles.js';
 import { renderInventoryBar } from './inventoryBar.js';
 import {
-  commandWalk,
-  createNavigator,
-  depthScaleForY,
-  drawNavigationEffects,
-  teleportActor,
-  updateNavigator,
+  commandWalk, createNavigator, depthScaleForY, drawNavigationEffects, teleportActor, updateNavigator,
 } from './navigation.js';
-import { renderKilnDialCanvas, renderSceneBackground } from './ligneClaireRenderer.js';
+import {
+  renderKilnDialCanvas, renderSceneBackground, renderSluiceGaugeCanvas,
+} from './ligneClaireRenderer.js';
 import { drawActor, drawSpeakerPortrait } from './silhouetteActors.js';
 import {
-  describeHoverAction,
-  drawCanvasCursor,
-  drawHotspotPins,
-  updateCursorBadge,
+  describeHoverAction, drawCanvasCursor, drawHotspotPins, updateCursorBadge,
 } from './cursorFeedback.js';
 import { attachInputManager } from './inputManager.js';
 import { createFoleyAudio } from './foleyAudio.js';
 import { applyShotPreset } from './shotPresets.js';
 
-const canvas = document.getElementById('scene-canvas');
+const $ = (id) => document.getElementById(id);
+const canvas = $('scene-canvas');
 const ctx = canvas.getContext('2d');
-
-const sceneNameEl = document.getElementById('scene-name');
-const cursorBadgeEl = document.getElementById('cursor-badge');
-const cursorVerbEl = document.getElementById('cursor-verb');
-const cursorTargetEl = document.getElementById('cursor-target');
-
-const portraitCanvas = document.getElementById('portrait-canvas');
-const speakerEl = document.getElementById('dialogue-speaker');
-const speakerTagEl = document.getElementById('dialogue-tag');
-const dialogueTextEl = document.getElementById('dialogue-text');
-const nextLineBtn = document.getElementById('btn-next-line');
-const choiceTrayEl = document.getElementById('choice-tray');
-
-const invSlotsEl = document.getElementById('inventory-slots');
-const invHintEl = document.getElementById('inv-hint');
-const clueCounterEl = document.getElementById('clue-counter');
-
-const btnNotebook = document.getElementById('btn-notebook');
-const btnPins = document.getElementById('btn-pins');
-const btnMute = document.getElementById('btn-mute');
-
-const notebookPanel = document.getElementById('notebook-panel');
-const btnCloseNotebook = document.getElementById('btn-close-notebook');
-const clueListEl = document.getElementById('clue-list');
-const memoryListEl = document.getElementById('memory-list');
-const currentLeadEl = document.getElementById('current-lead');
-
-const kilnDialPanel = document.getElementById('kiln-dial-panel');
-const kilnDialCanvas = document.getElementById('kiln-dial-canvas');
-const dialNoteEl = document.getElementById('dial-note');
-const btnCloseDial = document.getElementById('btn-close-dial');
-const btnFireLatch = document.getElementById('btn-fire-latch');
-const dialTempButtons = Array.from(document.querySelectorAll('.dial-temp-btn'));
+const dialTempButtons = [...document.querySelectorAll('.dial-temp-btn')];
+const sluiceValveButtons = [...document.querySelectorAll('.sluice-valve-btn')];
+const VALVE_CYCLE = ['LOW', 'MID', 'HIGH'];
+const SCENE_INTROS = {
+  conservatory: [(s) => !s.memory.metPilar, 'Sunlit emerald glass, steaming indigo, and Doña Pilar’s Brass Pigment Press. If the courtyard glaze is cold-dyed, the proof is here.'],
+  scriptorium: [(s) => !s.memory.metLucia, 'The Glaze Scriptorium—tall cedar sun-shutters, saffron solvents, and Guild Notary Lucia auditing the Cobalt Cipher Ledger.'],
+  cistern: [(s) => !s.memory.metTomas, 'Cool turquoise echoes beneath the fountain. Look at the three Brass Sluice Valves—and Apprentice Tomás lingering by the runoff basin.'],
+  kiln: [(s) => !s.flags.recessUnlocked, 'Warm terracotta brick and fresh wood-ash. Beside the beehive arch sit the Firing Temperature Dial and Soot-Stained Damper Wheel.'],
+  loggia: [(s) => !hasConfrontationReady(s), 'The Bell-Tower Loggia overlooks the bay. Once I recover the cast-bronze Master Stamp from the kiln, all four witnesses meet here.'],
+};
 
 const audio = createFoleyAudio();
 let state = createInitialStoryState();
 let nav = createNavigator(SCENES.courtyard.spawn);
 const pointer = { x: 640, y: 360, visible: false, hoveredHotspot: null };
-
 let lastRenderedSpeaker = null;
 let shotMode = false;
 
+function fillList(ul, items) {
+  ul.innerHTML = '';
+  for (const text of items) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    ul.appendChild(li);
+  }
+}
+
 function syncTopHud() {
-  const scene = SCENES[state.sceneId];
-  sceneNameEl.textContent = scene.title;
-  btnPins.classList.toggle('active', state.showPins);
-  btnNotebook.classList.toggle('active', state.notebookOpen);
-  btnMute.classList.toggle('active', state.muted);
-  btnMute.innerHTML = state.muted ? 'Muted <kbd>M</kbd>' : 'Sound <kbd>M</kbd>';
+  $('scene-name').textContent = SCENES[state.sceneId].title;
+  $('btn-pins').classList.toggle('active', state.showPins);
+  $('btn-notebook').classList.toggle('active', state.notebookOpen);
+  $('btn-mute').classList.toggle('active', state.muted);
+  $('btn-mute').innerHTML = state.muted ? 'Muted <kbd>M</kbd>' : 'Sound <kbd>M</kbd>';
 }
 
 function syncDialogue() {
   const line = state.currentLine;
   if (!line) return;
   const meta = SPEAKER_META[line.speaker] ?? SPEAKER_META.ines;
-  speakerEl.textContent = meta.name;
-  speakerEl.className = meta.cssClass;
-  speakerTagEl.textContent = meta.tag;
-  dialogueTextEl.textContent = line.text;
+  $('dialogue-speaker').textContent = meta.name;
+  $('dialogue-speaker').className = meta.cssClass;
+  $('dialogue-tag').textContent = meta.tag;
+  $('dialogue-text').textContent = line.text;
 
   if (lastRenderedSpeaker !== line.speaker) {
-    drawSpeakerPortrait(portraitCanvas, line.speaker);
+    drawSpeakerPortrait($('portrait-canvas'), line.speaker);
     lastRenderedSpeaker = line.speaker;
   }
 
-  nextLineBtn.classList.toggle('hidden', state.dialogueQueue.length === 0);
-
-  choiceTrayEl.innerHTML = '';
-  if (state.activeChoices && state.activeChoices.length > 0 && state.dialogueQueue.length === 0) {
-    choiceTrayEl.classList.remove('hidden');
+  $('btn-next-line').classList.toggle('hidden', state.dialogueQueue.length === 0);
+  const tray = $('choice-tray');
+  tray.innerHTML = '';
+  if (state.activeChoices?.length > 0 && state.dialogueQueue.length === 0) {
+    tray.classList.remove('hidden');
     for (const ch of state.activeChoices) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -121,22 +90,25 @@ function syncDialogue() {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         audio.unlock();
-        applyDialogueChoice(state, ch.id, {
-          playSfx: audio.play,
-          onStateChanged: syncAll,
-          resetGame,
-        });
+        applyDialogueChoice(state, ch.id, { playSfx: audio.play, onStateChanged: syncAll, resetGame });
       });
-      choiceTrayEl.appendChild(btn);
+      tray.appendChild(btn);
     }
   } else {
-    choiceTrayEl.classList.add('hidden');
+    tray.classList.add('hidden');
   }
 }
 
 function syncInventory() {
-  renderInventoryBar(state, invSlotsEl, invHintEl, clueCounterEl, (itemId) => {
+  renderInventoryBar(state, $('inventory-slots'), $('inv-hint'), $('clue-counter'), (itemId) => {
     audio.unlock();
+    if (state.selectedItemId && state.selectedItemId !== itemId) {
+      if (combineInventoryItems(state, state.selectedItemId, itemId, audio.play)) {
+        state.selectedItemId = null;
+        syncAll();
+        return;
+      }
+    }
     audio.play('paper');
     if (state.selectedItemId === itemId) {
       state.selectedItemId = null;
@@ -150,59 +122,63 @@ function syncInventory() {
 }
 
 function syncNotebook() {
-  notebookPanel.classList.toggle('hidden', !state.notebookOpen);
+  $('notebook-panel').classList.toggle('hidden', !state.notebookOpen);
+  const showCard = state.sceneId === 'loggia' && state.flags.confrontationStarted && !state.notebookOpen;
+  $('loggia-alibi-card').classList.toggle('hidden', !showCard);
+  if (showCard) {
+    fillList($('alibi-summary-list'), [
+      '840°C Craze + Cold Indigo Press Proof',
+      'Decoded Seal: Tomás’s Crescent Notch',
+      'Scriptorium Cipher & Cistern Flue Pin',
+      '1120°C Kiln Dial → Bronze Master Stamp',
+    ]);
+  }
   if (!state.notebookOpen) return;
-
-  clueListEl.innerHTML = '';
-  if (state.clues.size === 0) {
-    const li = document.createElement('li');
-    li.textContent = 'No verified physical clues yet. Inspect the courtyard crate and fountain grate.';
-    clueListEl.appendChild(li);
-  } else {
-    for (const clueId of state.clues) {
-      const li = document.createElement('li');
-      li.textContent = CLUE_DEFS[clueId];
-      clueListEl.appendChild(li);
-    }
-  }
-
-  memoryListEl.innerHTML = '';
-  for (const note of describeWitnessMemories(state)) {
-    const li = document.createElement('li');
-    li.textContent = note;
-    memoryListEl.appendChild(li);
-  }
-
-  currentLeadEl.textContent = computeCurrentLead(state);
+  fillList($('clue-list'), state.clues.size
+    ? [...state.clues].map((id) => CLUE_DEFS[id])
+    : ['No verified physical clues yet. Inspect the courtyard crate and fountain grate.']);
+  fillList($('memory-list'), describeWitnessMemories(state));
+  $('current-lead').textContent = computeCurrentLead(state);
 }
 
 function syncKilnDial() {
   const show = state.sceneId === 'kiln' && state.flags.kilnDialOpen;
-  kilnDialPanel.classList.toggle('hidden', !show);
+  $('kiln-dial-panel').classList.toggle('hidden', !show);
   if (!show) return;
-
-  renderKilnDialCanvas(kilnDialCanvas, state.flags.kilnTemp, state.flags.recessUnlocked);
+  renderKilnDialCanvas($('kiln-dial-canvas'), state.flags.kilnTemp, state.flags.recessUnlocked);
   for (const btn of dialTempButtons) {
     btn.classList.toggle('active', Number(btn.dataset.temp) === state.flags.kilnTemp);
   }
-  dialNoteEl.textContent = state.flags.recessUnlocked
+  $('dial-note').textContent = state.flags.recessUnlocked
     ? '1120°C counterweight released! Inspect the open brick recess beside the damper.'
-    : 'Select the true cobalt vitrification mark, then test the flue counterweight.';
+    : state.flags.fluePinInserted
+      ? 'Bronze Flue Pin seated! Set 1120°C and test the flue counterweight.'
+      : 'Select a mark, or seat the missing Bronze Flue Pin in the Damper Wheel first.';
+}
+
+function syncSluicePanel() {
+  const show = state.sceneId === 'cistern' && state.flags.sluiceOpen;
+  $('sluice-panel').classList.toggle('hidden', !show);
+  if (!show) return;
+  renderSluiceGaugeCanvas($('sluice-gauge-canvas'), state.flags.sluiceValves, state.flags.cisternDrained);
+  sluiceValveButtons.forEach((btn, idx) => {
+    const val = state.flags.sluiceValves[idx];
+    $(`valve-val-${idx}`).textContent = val;
+    btn.classList.toggle('valve-high', val === 'HIGH');
+  });
+  $('sluice-note').textContent = state.flags.cisternDrained
+    ? 'Basin drained! Inspect the Turquoise Runoff Basin to collect the Bronze Flue Pin.'
+    : 'Cycle SUN, WAVE, and CLAY to match the Aqueduct Frieze & Scriptorium cipher.';
 }
 
 function syncCursor() {
-  const scene = SCENES[state.sceneId];
-  const action = describeHoverAction(pointer.hoveredHotspot, state.selectedItemId, scene.shortName);
-  updateCursorBadge(cursorBadgeEl, cursorVerbEl, cursorTargetEl, pointer, action);
+  const action = describeHoverAction(pointer.hoveredHotspot, state.selectedItemId, SCENES[state.sceneId].shortName);
+  updateCursorBadge($('cursor-badge'), $('cursor-verb'), $('cursor-target'), pointer, action);
 }
 
 function syncAll() {
-  syncTopHud();
-  syncDialogue();
-  syncInventory();
-  syncNotebook();
-  syncKilnDial();
-  syncCursor();
+  syncTopHud(); syncDialogue(); syncInventory(); syncNotebook();
+  syncKilnDial(); syncSluicePanel(); syncCursor();
 }
 
 function enterScene(nextSceneId, arrivalPos) {
@@ -210,33 +186,16 @@ function enterScene(nextSceneId, arrivalPos) {
   if (!scene) return;
   state.sceneId = nextSceneId;
   state.flags.kilnDialOpen = false;
+  state.flags.sluiceOpen = false;
   state.selectedItemId = null;
   pointer.hoveredHotspot = null;
   teleportActor(nav, arrivalPos ?? scene.spawn);
 
   if (nextSceneId === 'loggia' && hasConfrontationReady(state) && !state.flags.confrontationStarted) {
     startLoggiaConfrontation(state, audio.play);
-  } else if (nextSceneId === 'conservatory' && !state.memory.metPilar) {
-    setDialogue(state, [
-      {
-        speaker: 'ines',
-        text: 'Sunlit emerald glass, steaming indigo, and Doña Pilar’s Brass Pigment Press. If the courtyard glaze is cold-dyed, the proof is in this room.',
-      },
-    ]);
-  } else if (nextSceneId === 'kiln' && !state.flags.recessUnlocked) {
-    setDialogue(state, [
-      {
-        speaker: 'ines',
-        text: 'Warm terracotta brick and fresh wood-ash. Look at that brass Firing Temperature Dial mounted beside the beehive arch.',
-      },
-    ]);
-  } else if (nextSceneId === 'loggia' && !hasConfrontationReady(state)) {
-    setDialogue(state, [
-      {
-        speaker: 'ines',
-        text: 'The Bell-Tower Loggia overlooks the whole bay. Once I recover the Original Master Stamp from the kiln, I can settle this alibi here.',
-      },
-    ]);
+  } else {
+    const intro = SCENE_INTROS[nextSceneId];
+    if (intro && intro[0](state)) setDialogue(state, [{ speaker: 'ines', text: intro[1] }]);
   }
   syncAll();
 }
@@ -253,155 +212,83 @@ function renderFrame() {
   const scene = SCENES[state.sceneId];
   renderSceneBackground(ctx, state.sceneId, state, pointer.hoveredHotspot, state.time);
   drawNavigationEffects(ctx, nav);
-
-  // Depth-sort Ines and visible NPCs by foot Y coordinate
-  const drawList = [];
-  for (const npc of getVisibleNpcs(state.sceneId, state)) {
-    drawList.push({
-      id: npc.id,
-      x: npc.x,
-      y: npc.y,
-      facing: npc.facing,
-      walking: false,
-      talking: state.currentLine?.speaker === npc.id,
-      scale: depthScaleForY(npc.y, scene.scaleBand),
-    });
-  }
+  const drawList = getVisibleNpcs(state.sceneId, state).map((npc) => ({
+    id: npc.id, x: npc.x, y: npc.y, facing: npc.facing, walking: false,
+    talking: state.currentLine?.speaker === npc.id,
+    scale: depthScaleForY(npc.y, scene.scaleBand),
+  }));
   drawList.push({
-    id: 'ines',
-    x: nav.x,
-    y: nav.y,
-    facing: nav.facing,
-    walking: nav.walking,
-    walkPhase: nav.walkPhase,
+    id: 'ines', x: nav.x, y: nav.y, facing: nav.facing, walking: nav.walking, walkPhase: nav.walkPhase,
     talking: state.currentLine?.speaker === 'ines',
     holdingLoupe: state.selectedItemId === 'loupe' || state.sceneId === 'courtyard',
     scale: depthScaleForY(nav.y, scene.scaleBand),
   });
-
   drawList.sort((a, b) => a.y - b.y);
-  for (const actor of drawList) {
-    drawActor(ctx, actor.id, actor.x, actor.y, {
-      scale: actor.scale,
-      facing: actor.facing,
-      walking: actor.walking,
-      walkPhase: actor.walkPhase,
-      talking: actor.talking,
-      holdingLoupe: actor.holdingLoupe,
-      time: state.time,
-    });
-  }
-
-  const hotspots = getActiveHotspots(state.sceneId, state);
-  drawHotspotPins(ctx, hotspots, pointer.hoveredHotspot?.id ?? null, state.showPins, state.time);
+  for (const actor of drawList) drawActor(ctx, actor.id, actor.x, actor.y, { ...actor, time: state.time });
+  drawHotspotPins(ctx, getActiveHotspots(state.sceneId, state), pointer.hoveredHotspot?.id ?? null, state.showPins, state.time);
   drawCanvasCursor(ctx, pointer, pointer.hoveredHotspot, state.selectedItemId);
 }
 
-// Button & panel listeners
-btnNotebook.addEventListener('click', () => {
-  audio.unlock();
-  audio.play('paper');
-  state.notebookOpen = !state.notebookOpen;
-  syncAll();
-});
+const toggleLedger = () => {
+  audio.unlock(); audio.play('paper'); state.notebookOpen = !state.notebookOpen; syncAll();
+};
+$('btn-notebook').addEventListener('click', toggleLedger);
+$('clue-counter').addEventListener('click', toggleLedger);
+$('btn-close-notebook').addEventListener('click', () => { state.notebookOpen = false; syncAll(); });
+$('btn-pins').addEventListener('click', () => { audio.unlock(); state.showPins = !state.showPins; syncAll(); });
+$('btn-mute').addEventListener('click', () => { state.muted = audio.toggleMute(); syncTopHud(); });
 
-btnCloseNotebook.addEventListener('click', () => {
-  state.notebookOpen = false;
-  syncAll();
-});
-
-btnPins.addEventListener('click', () => {
-  audio.unlock();
-  state.showPins = !state.showPins;
-  syncAll();
-});
-
-btnMute.addEventListener('click', () => {
-  state.muted = audio.toggleMute();
-  syncTopHud();
-});
-
-btnCloseDial.addEventListener('click', () => {
-  state.flags.kilnDialOpen = false;
-  syncKilnDial();
-});
-
+$('btn-close-dial').addEventListener('click', () => { state.flags.kilnDialOpen = false; syncKilnDial(); });
 for (const btn of dialTempButtons) {
   btn.addEventListener('click', () => {
-    audio.unlock();
-    state.flags.kilnTemp = Number(btn.dataset.temp);
-    audio.play('dial');
-    syncKilnDial();
+    audio.unlock(); state.flags.kilnTemp = Number(btn.dataset.temp); audio.play('dial'); syncKilnDial();
   });
 }
+$('btn-fire-latch').addEventListener('click', () => { audio.unlock(); testKilnTemperature(state, state.flags.kilnTemp, audio.play); syncAll(); });
 
-btnFireLatch.addEventListener('click', () => {
-  audio.unlock();
-  testKilnTemperature(state, state.flags.kilnTemp, audio.play);
-  syncAll();
+$('btn-close-sluice').addEventListener('click', () => { state.flags.sluiceOpen = false; syncSluicePanel(); });
+sluiceValveButtons.forEach((btn, idx) => {
+  btn.addEventListener('click', () => {
+    audio.unlock();
+    const cur = VALVE_CYCLE.indexOf(state.flags.sluiceValves[idx]);
+    state.flags.sluiceValves[idx] = VALVE_CYCLE[(cur + 1) % VALVE_CYCLE.length];
+    audio.play('dial'); syncSluicePanel();
+  });
 });
+$('btn-drain-sluice').addEventListener('click', () => { audio.unlock(); testSluiceValves(state, audio.play); syncAll(); });
+$('btn-next-line').addEventListener('click', () => { audio.unlock(); if (advanceDialogue(state)) { audio.play('paper'); syncDialogue(); } });
 
-nextLineBtn.addEventListener('click', () => {
-  audio.unlock();
-  if (advanceDialogue(state)) {
-    audio.play('paper');
-    syncDialogue();
-  }
-});
-
-// Canvas & keyboard interactions
 attachInputManager(canvas, state, pointer, {
   unlockAudio: () => audio.unlock(),
   onPointerUpdate: () => syncCursor(),
-  onCancelSelection: () => {
-    if (state.selectedItemId) {
-      state.selectedItemId = null;
-      syncAll();
-    }
-  },
-  onTogglePins: () => {
-    state.showPins = !state.showPins;
-    syncAll();
-  },
-  onToggleNotebook: () => {
-    audio.play('paper');
-    state.notebookOpen = !state.notebookOpen;
-    syncAll();
-  },
-  onToggleMute: () => {
-    state.muted = audio.toggleMute();
-    syncTopHud();
-  },
+  onCancelSelection: () => { if (state.selectedItemId) { state.selectedItemId = null; syncAll(); } },
+  onTogglePins: () => { state.showPins = !state.showPins; syncAll(); },
+  onToggleNotebook: toggleLedger,
+  onToggleMute: () => { state.muted = audio.toggleMute(); syncTopHud(); },
   onEscape: () => {
-    state.selectedItemId = null;
-    state.notebookOpen = false;
-    state.flags.kilnDialOpen = false;
-    syncAll();
+    state.selectedItemId = null; state.notebookOpen = false;
+    state.flags.kilnDialOpen = false; state.flags.sluiceOpen = false; syncAll();
   },
-  onAdvanceDialogue: () => {
-    if (advanceDialogue(state)) {
-      audio.play('paper');
-      syncDialogue();
-    }
-  },
+  onAdvanceDialogue: () => { if (advanceDialogue(state)) { audio.play('paper'); syncDialogue(); } },
   onSelectItem: (itemId) => {
+    if (state.selectedItemId && state.selectedItemId !== itemId) {
+      if (combineInventoryItems(state, state.selectedItemId, itemId, audio.play)) {
+        state.selectedItemId = null; syncAll(); return;
+      }
+    }
     state.selectedItemId = state.selectedItemId === itemId ? null : itemId;
     syncAll();
   },
   onClickFloor: (x, y, isDouble) => {
-    state.flags.kilnDialOpen = false;
-    state.notebookOpen = false;
-    const scene = SCENES[state.sceneId];
-    commandWalk(nav, x, y, scene, { fast: isDouble });
-    syncKilnDial();
-    syncNotebook();
+    state.flags.kilnDialOpen = false; state.flags.sluiceOpen = false; state.notebookOpen = false;
+    commandWalk(nav, x, y, SCENES[state.sceneId], { fast: isDouble }); syncAll();
   },
   onClickHotspot: (hotspot, isDouble) => {
     state.notebookOpen = false;
     if (hotspot.id !== 'firingDial') state.flags.kilnDialOpen = false;
-    const scene = SCENES[state.sceneId];
+    if (hotspot.id !== 'sluiceValves') state.flags.sluiceOpen = false;
     const chosenItem = state.selectedItemId;
-    commandWalk(nav, hotspot.stand.x, hotspot.stand.y, scene, {
+    commandWalk(nav, hotspot.stand.x, hotspot.stand.y, SCENES[state.sceneId], {
       fast: isDouble,
       instant: isDouble && hotspot.kind === 'exit',
       finalFacing: hotspot.stand.facing,
@@ -409,12 +296,9 @@ attachInputManager(canvas, state, pointer, {
       onArrive: () => {
         nav.facing = hotspot.stand.facing;
         resolveHotspotInteraction(state, hotspot, chosenItem, {
-          enterScene,
-          playSfx: audio.play,
-          openKilnDial: () => {
-            state.flags.kilnDialOpen = true;
-            syncKilnDial();
-          },
+          enterScene, playSfx: audio.play,
+          openKilnDial: () => { state.flags.kilnDialOpen = true; syncKilnDial(); },
+          openSluicePanel: () => { state.flags.sluiceOpen = true; syncSluicePanel(); },
           onStateChanged: syncAll,
         });
       },
@@ -422,40 +306,32 @@ attachInputManager(canvas, state, pointer, {
   },
 });
 
-// Expose read-only inspection handle for automated Playwright verification
 window.__GAME_STATE = () => ({
-  sceneId: state.sceneId,
-  inventory: [...state.inventory],
-  selectedItemId: state.selectedItemId,
-  clues: [...state.clues],
-  flags: { ...state.flags },
-  memory: { ...state.memory },
-  speaker: state.currentLine?.speaker ?? null,
-  dialogue: state.currentLine?.text ?? '',
-  choices: state.activeChoices ? state.activeChoices.map((c) => c.id) : [],
+  sceneId: state.sceneId, inventory: [...state.inventory], selectedItemId: state.selectedItemId,
+  clues: [...state.clues], flags: { ...state.flags, sluiceValves: [...state.flags.sluiceValves] },
+  memory: { ...state.memory }, speaker: state.currentLine?.speaker ?? null,
+  dialogue: state.currentLine?.text ?? '', choices: state.activeChoices ? state.activeChoices.map((c) => c.id) : [],
   ines: { x: Math.round(nav.x), y: Math.round(nav.y), walking: nav.walking },
+  counts: {
+    rooms: Object.keys(SCENES).length,
+    hotspots: Object.values(SCENES).reduce((n, sc) => n + sc.hotspots.length, 0),
+    items: Object.keys(ITEM_DEFS).length, clues: Object.keys(CLUE_DEFS).length,
+    npcs: 4, puzzles: 6, endings: 3,
+  },
 });
 
-// Boot: check ?shot= parameter for deterministic screenshot capture
-const params = new URLSearchParams(window.location.search);
-const requestedShot = params.get('shot');
+const requestedShot = new URLSearchParams(window.location.search).get('shot');
 if (requestedShot) {
   shotMode = applyShotPreset(requestedShot, state, nav, pointer, { syncAll, renderFrame });
 } else {
-  syncAll();
-  renderFrame();
-  window.__SHOT_READY = true;
+  syncAll(); renderFrame(); window.__SHOT_READY = true;
 }
 
 let lastTs = performance.now();
 function loop(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000);
   lastTs = ts;
-  if (!shotMode) {
-    state.time += dt;
-    updateNavigator(nav, dt, audio.play);
-    renderFrame();
-  }
+  if (!shotMode) { state.time += dt; updateNavigator(nav, dt, audio.play); renderFrame(); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

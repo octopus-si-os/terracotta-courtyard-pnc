@@ -1,81 +1,37 @@
-// Declarative atlas of all 4 Mediterranean scenes: walk polygons, depth scale, hotspots, exits, and actors.
+// Declarative atlas of all 6 Mediterranean scenes (40 interactive hotspots, walk polygons, depth scale, 4 NPCs).
+
+const hs = (id, name, verb, kind, rect, stand, pin, extra = {}) => ({
+  id, name, verb, kind, rect, stand, pin, ...extra,
+});
+
+const rect = (x, y, w, h) => ({ x, y, w, h });
+const pt = (x, y, facing = 1) => ({ x, y, facing });
 
 export const SCENES = {
   courtyard: {
     id: 'courtyard',
     title: 'The Tile Courtyard — Morning Sun',
     shortName: 'Courtyard',
-    spawn: { x: 428, y: 486, facing: 1 },
-    walkPoly: [
-      { x: 118, y: 428 },
-      { x: 1168, y: 428 },
-      { x: 1218, y: 506 },
-      { x: 64, y: 506 },
-    ],
+    spawn: pt(428, 486, 1),
+    walkPoly: [pt(112, 428), pt(1168, 428), pt(1218, 506), pt(64, 506)],
     scaleBand: { minY: 426, maxY: 508, minScale: 0.88, maxScale: 1.04 },
-    npcs: [
-      { id: 'mateo', x: 904, y: 458, facing: -1, visibleWhen: (state) => !state.flags.stampCollected },
-    ],
+    npcs: [{ id: 'mateo', x: 922, y: 460, facing: -1, visibleWhen: (s) => !s.flags.stampCollected }],
     hotspots: [
-      {
-        id: 'kilnHatch',
-        name: 'Vaulted Kiln Arch',
-        verb: 'ENTER',
-        kind: 'exit',
-        targetScene: 'kiln',
-        arrival: { x: 245, y: 468, facing: 1 },
-        rect: { x: 74, y: 214, w: 158, h: 218 },
-        stand: { x: 202, y: 454, facing: -1 },
-        pin: { x: 152, y: 256 },
-      },
-      {
-        id: 'glazeLedger',
-        name: 'Glaze Ledger Stand',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 252, y: 312, w: 108, h: 128 },
-        stand: { x: 356, y: 454, facing: -1 },
-        pin: { x: 306, y: 328 },
-      },
-      {
-        id: 'fountainGrate',
-        name: 'Fountain Cistern Grate',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 526, y: 246, w: 236, h: 184 },
-        stand: { x: 642, y: 456, facing: 1 },
-        pin: { x: 644, y: 350 },
-      },
-      {
-        id: 'crackedAmphora',
-        name: 'Cracked Amphora Crate',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 750, y: 342, w: 120, h: 116 },
-        stand: { x: 724, y: 468, facing: 1 },
-        pin: { x: 808, y: 360 },
-      },
-      {
-        id: 'mateo',
-        name: 'Master Mateo',
-        verb: 'TALK TO',
-        kind: 'npc',
-        rect: { x: 856, y: 294, w: 102, h: 174 },
-        stand: { x: 794, y: 470, facing: 1 },
-        pin: { x: 904, y: 302 },
-        activeWhen: (state) => !state.flags.stampCollected,
-      },
-      {
-        id: 'conservatoryArch',
-        name: 'Dye Conservatory',
-        verb: 'ENTER',
-        kind: 'exit',
-        targetScene: 'conservatory',
-        arrival: { x: 196, y: 468, facing: 1 },
-        rect: { x: 1024, y: 196, w: 186, h: 244 },
-        stand: { x: 1054, y: 458, facing: 1 },
-        pin: { x: 1118, y: 256 },
-      },
+      hs('kilnHatch', 'Vaulted Kiln Arch', 'ENTER', 'exit', rect(70, 214, 156, 218), pt(198, 456, -1), pt(148, 256), {
+        targetScene: 'kiln', arrival: pt(236, 468, 1),
+      }),
+      hs('glazeLedger', 'Glaze Ledger Stand', 'EXAMINE', 'object', rect(248, 314, 108, 124), pt(348, 456, -1), pt(302, 326)),
+      hs('cisternHatch', 'Rainwater Cistern Steps', 'DESCEND', 'exit', rect(384, 384, 122, 64), pt(446, 474, -1), pt(444, 396), {
+        targetScene: 'cistern', arrival: pt(208, 468, 1),
+      }),
+      hs('fountainGrate', 'Fountain Cistern Grate', 'EXAMINE', 'object', rect(526, 246, 224, 184), pt(638, 458, 1), pt(638, 350)),
+      hs('crackedAmphora', 'Cracked Amphora Crate', 'EXAMINE', 'object', rect(756, 342, 114, 114), pt(728, 470, 1), pt(812, 356)),
+      hs('mateo', 'Master Mateo', 'TALK TO', 'npc', rect(874, 294, 98, 174), pt(810, 472, 1), pt(922, 302), {
+        activeWhen: (s) => !s.flags.stampCollected,
+      }),
+      hs('conservatoryArch', 'Dye Conservatory', 'ENTER', 'exit', rect(1024, 196, 186, 244), pt(1054, 460, 1), pt(1118, 256), {
+        targetScene: 'conservatory', arrival: pt(196, 468, 1),
+      }),
     ],
   },
 
@@ -83,88 +39,74 @@ export const SCENES = {
     id: 'conservatory',
     title: 'Botanical Dye Conservatory — Emerald Glasshouse',
     shortName: 'Conservatory',
-    spawn: { x: 210, y: 472, facing: 1 },
-    walkPoly: [
-      { x: 118, y: 432 },
-      { x: 1152, y: 432 },
-      { x: 1202, y: 506 },
-      { x: 76, y: 506 },
-    ],
+    spawn: pt(210, 472, 1),
+    walkPoly: [pt(118, 432), pt(1152, 432), pt(1202, 506), pt(76, 506)],
     scaleBand: { minY: 430, maxY: 508, minScale: 0.88, maxScale: 1.04 },
-    npcs: [
-      { id: 'pilar', x: 874, y: 456, facing: -1, visibleWhen: (state) => !state.flags.stampCollected },
-    ],
+    npcs: [{ id: 'pilar', x: 874, y: 456, facing: -1, visibleWhen: (s) => !s.flags.stampCollected }],
     hotspots: [
-      {
-        id: 'courtyardDoor',
-        name: 'Tile Courtyard',
-        verb: 'ENTER',
-        kind: 'exit',
-        targetScene: 'courtyard',
-        arrival: { x: 988, y: 468, facing: -1 },
-        rect: { x: 46, y: 210, w: 124, h: 230 },
-        stand: { x: 162, y: 466, facing: -1 },
-        pin: { x: 108, y: 256 },
-      },
-      {
-        id: 'indigoVat',
-        name: 'Steaming Indigo Vat',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 248, y: 298, w: 166, h: 146 },
-        stand: { x: 356, y: 464, facing: -1 },
-        pin: { x: 332, y: 320 },
-      },
-      {
-        id: 'pigmentPress',
-        name: 'Brass Pigment Press',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 478, y: 250, w: 158, h: 194 },
-        stand: { x: 556, y: 466, facing: 1 },
-        pin: { x: 558, y: 280 },
-      },
-      {
-        id: 'ledgerFolio',
-        name: 'Torn Ledger Folio',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 668, y: 318, w: 128, h: 112 },
-        stand: { x: 710, y: 466, facing: 1 },
-        pin: { x: 734, y: 342 },
-      },
-      {
-        id: 'pilar',
-        name: 'Doña Pilar',
-        verb: 'TALK TO',
-        kind: 'npc',
-        rect: { x: 826, y: 286, w: 96, h: 180 },
-        stand: { x: 760, y: 468, facing: 1 },
-        pin: { x: 874, y: 298 },
-        activeWhen: (state) => !state.flags.stampCollected,
-      },
-      {
-        id: 'loggiaStairs',
-        name: 'Bell-Tower Loggia',
-        verb: 'ASCEND',
-        kind: 'exit',
-        targetScene: 'loggia',
-        arrival: { x: 266, y: 464, facing: 1 },
-        rect: { x: 996, y: 164, w: 148, h: 196 },
-        stand: { x: 1026, y: 452, facing: 1 },
-        pin: { x: 1068, y: 214 },
-      },
-      {
-        id: 'kilnStairs',
-        name: 'Kiln Chamber Stairs',
-        verb: 'DESCEND',
-        kind: 'exit',
-        targetScene: 'kiln',
-        arrival: { x: 1028, y: 470, facing: -1 },
-        rect: { x: 1054, y: 364, w: 168, h: 116 },
-        stand: { x: 1094, y: 478, facing: 1 },
-        pin: { x: 1138, y: 392 },
-      },
+      hs('courtyardDoor', 'Tile Courtyard', 'ENTER', 'exit', rect(46, 210, 124, 230), pt(162, 466, -1), pt(108, 256), {
+        targetScene: 'courtyard', arrival: pt(988, 468, -1),
+      }),
+      hs('indigoVat', 'Steaming Indigo Vat', 'EXAMINE', 'object', rect(248, 298, 166, 146), pt(356, 464, -1), pt(332, 320)),
+      hs('pigmentPress', 'Brass Pigment Press', 'EXAMINE', 'object', rect(478, 250, 158, 194), pt(556, 466, 1), pt(558, 280)),
+      hs('ledgerFolio', 'Torn Ledger Folio', 'EXAMINE', 'object', rect(668, 318, 128, 112), pt(710, 466, 1), pt(734, 342)),
+      hs('pilar', 'Doña Pilar', 'TALK TO', 'npc', rect(826, 286, 96, 180), pt(760, 468, 1), pt(874, 298), {
+        activeWhen: (s) => !s.flags.stampCollected,
+      }),
+      hs('scriptoriumArch', 'Glaze Scriptorium', 'ENTER', 'exit', rect(996, 164, 148, 196), pt(1026, 452, 1), pt(1068, 214), {
+        targetScene: 'scriptorium', arrival: pt(196, 466, 1),
+      }),
+      hs('kilnStairs', 'Kiln Chamber Stairs', 'DESCEND', 'exit', rect(1054, 364, 168, 116), pt(1094, 478, 1), pt(1138, 392), {
+        targetScene: 'kiln', arrival: pt(1028, 470, -1),
+      }),
+    ],
+  },
+
+  scriptorium: {
+    id: 'scriptorium',
+    title: 'The Glaze Scriptorium — Cobalt Cipher & Sun-Shutters',
+    shortName: 'Scriptorium',
+    spawn: pt(204, 468, 1),
+    walkPoly: [pt(118, 430), pt(1156, 430), pt(1204, 504), pt(74, 504)],
+    scaleBand: { minY: 428, maxY: 506, minScale: 0.88, maxScale: 1.04 },
+    npcs: [{ id: 'lucia', x: 896, y: 458, facing: -1, visibleWhen: (s) => !s.flags.stampCollected }],
+    hotspots: [
+      hs('conservatoryDoor', 'Dye Conservatory', 'RETURN', 'exit', rect(48, 206, 124, 232), pt(164, 466, -1), pt(110, 254), {
+        targetScene: 'conservatory', arrival: pt(988, 456, -1),
+      }),
+      hs('rakingWindow', 'Sun-Shutter Louver', 'ADJUST', 'object', rect(240, 128, 174, 196), pt(326, 456, -1), pt(326, 210)),
+      hs('cipherDesk', 'Cobalt Cipher Ledger', 'EXAMINE', 'object', rect(458, 294, 196, 142), pt(554, 466, 1), pt(556, 326)),
+      hs('solventShelf', 'Saffron Solvent Cabinet', 'EXAMINE', 'object', rect(684, 232, 134, 196), pt(744, 462, 1), pt(750, 274)),
+      hs('lucia', 'Guild Notary Lucia', 'TALK TO', 'npc', rect(846, 286, 100, 180), pt(792, 468, 1), pt(896, 298), {
+        activeWhen: (s) => !s.flags.stampCollected,
+      }),
+      hs('loggiaStairs', 'Bell-Tower Loggia', 'ASCEND', 'exit', rect(1042, 194, 168, 244), pt(1062, 460, 1), pt(1124, 250), {
+        targetScene: 'loggia', arrival: pt(246, 462, 1),
+      }),
+    ],
+  },
+
+  cistern: {
+    id: 'cistern',
+    title: 'The Rainwater Cistern — Turquoise Aqueduct Vault',
+    shortName: 'Cistern',
+    spawn: pt(208, 468, 1),
+    walkPoly: [pt(116, 434), pt(1148, 434), pt(1196, 506), pt(78, 506)],
+    scaleBand: { minY: 432, maxY: 508, minScale: 0.88, maxScale: 1.04 },
+    npcs: [{ id: 'tomas', x: 874, y: 460, facing: -1, visibleWhen: (s) => !s.flags.stampCollected }],
+    hotspots: [
+      hs('courtyardSteps', 'Courtyard Steps', 'ASCEND', 'exit', rect(52, 200, 126, 238), pt(168, 468, -1), pt(114, 252), {
+        targetScene: 'courtyard', arrival: pt(454, 476, 1),
+      }),
+      hs('aqueductFrieze', 'Aqueduct Relief Frieze', 'EXAMINE', 'object', rect(216, 188, 196, 128), pt(312, 456, -1), pt(314, 240)),
+      hs('sluiceValves', 'Brass Sluice Valves', 'TURN', 'object', rect(438, 236, 178, 178), pt(524, 462, 1), pt(526, 276)),
+      hs('runoffBasin', 'Turquoise Runoff Basin', 'INSPECT', 'object', rect(634, 336, 186, 102), pt(716, 468, 1), pt(726, 366)),
+      hs('tomas', 'Apprentice Tomás', 'TALK TO', 'npc', rect(826, 294, 96, 174), pt(766, 470, 1), pt(874, 304), {
+        activeWhen: (s) => !s.flags.stampCollected,
+      }),
+      hs('kilnDrain', 'Kiln Flue Conduit', 'ENTER', 'exit', rect(1056, 224, 152, 214), pt(1068, 466, 1), pt(1132, 266), {
+        targetScene: 'kiln', arrival: pt(980, 476, -1),
+      }),
     ],
   },
 
@@ -172,155 +114,66 @@ export const SCENES = {
     id: 'kiln',
     title: 'The Vaulted Kiln Chamber — Hearth & Brass Flue',
     shortName: 'Kiln Chamber',
-    spawn: { x: 252, y: 472, facing: 1 },
-    walkPoly: [
-      { x: 132, y: 438 },
-      { x: 1138, y: 438 },
-      { x: 1188, y: 506 },
-      { x: 86, y: 506 },
-    ],
+    spawn: pt(252, 472, 1),
+    walkPoly: [pt(132, 438), pt(1138, 438), pt(1188, 506), pt(86, 506)],
     scaleBand: { minY: 434, maxY: 508, minScale: 0.9, maxScale: 1.04 },
     npcs: [],
     hotspots: [
-      {
-        id: 'courtyardExit',
-        name: 'Courtyard Arch',
-        verb: 'RETURN',
-        kind: 'exit',
-        targetScene: 'courtyard',
-        arrival: { x: 238, y: 468, facing: 1 },
-        rect: { x: 48, y: 210, w: 122, h: 230 },
-        stand: { x: 168, y: 468, facing: -1 },
-        pin: { x: 108, y: 252 },
-      },
-      {
-        id: 'amphoraRack',
-        name: 'Stacked Glazed Amphorae',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 210, y: 254, w: 168, h: 184 },
-        stand: { x: 314, y: 468, facing: -1 },
-        pin: { x: 294, y: 282 },
-      },
-      {
-        id: 'firingDial',
-        name: 'Firing Temperature Dial',
-        verb: 'TURN',
-        kind: 'object',
-        rect: { x: 434, y: 222, w: 128, h: 142 },
-        stand: { x: 492, y: 464, facing: 1 },
-        pin: { x: 498, y: 248 },
-      },
-      {
-        id: 'damperWheel',
-        name: 'Soot-Stained Damper Wheel',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 696, y: 240, w: 124, h: 142 },
-        stand: { x: 752, y: 466, facing: 1 },
-        pin: { x: 758, y: 266 },
-      },
-      {
-        id: 'hiddenRecess',
-        name: 'Brick Flue Recess',
-        verb: 'INSPECT',
-        kind: 'object',
-        rect: { x: 842, y: 256, w: 126, h: 132 },
-        stand: { x: 886, y: 466, facing: 1 },
-        pin: { x: 904, y: 282 },
-      },
-      {
-        id: 'conservatoryUp',
-        name: 'Conservatory Stairs',
-        verb: 'ASCEND',
-        kind: 'exit',
-        targetScene: 'conservatory',
-        arrival: { x: 1020, y: 472, facing: -1 },
-        rect: { x: 1068, y: 214, w: 146, h: 230 },
-        stand: { x: 1088, y: 468, facing: 1 },
-        pin: { x: 1138, y: 262 },
-      },
+      hs('courtyardExit', 'Courtyard Arch', 'RETURN', 'exit', rect(48, 210, 122, 230), pt(168, 468, -1), pt(108, 252), {
+        targetScene: 'courtyard', arrival: pt(238, 468, 1),
+      }),
+      hs('amphoraRack', 'Stacked Glazed Amphorae', 'EXAMINE', 'object', rect(206, 254, 162, 184), pt(306, 468, -1), pt(286, 282)),
+      hs('firingDial', 'Firing Temperature Dial', 'TURN', 'object', rect(434, 222, 126, 140), pt(492, 464, 1), pt(496, 248)),
+      hs('ashTrough', 'Charred Ash Trough', 'EXAMINE', 'object', rect(566, 368, 124, 72), pt(624, 474, 1), pt(626, 386)),
+      hs('damperWheel', 'Soot-Stained Damper Wheel', 'EXAMINE', 'object', rect(696, 240, 124, 142), pt(752, 466, 1), pt(758, 266)),
+      hs('hiddenRecess', 'Brick Flue Recess', 'INSPECT', 'object', rect(842, 256, 126, 132), pt(886, 466, 1), pt(904, 282)),
+      hs('conservatoryUp', 'Conservatory Stairs', 'ASCEND', 'exit', rect(1068, 214, 146, 230), pt(1088, 468, 1), pt(1138, 262), {
+        targetScene: 'conservatory', arrival: pt(1020, 472, -1),
+      }),
     ],
   },
 
   loggia: {
     id: 'loggia',
-    title: 'The Bell-Tower Loggia — Golden-Hour Overlook',
+    title: 'The Bell-Tower Loggia — Sunset Tribunal',
     shortName: 'Bell-Tower Loggia',
-    spawn: { x: 316, y: 458, facing: 1 },
-    walkPoly: [
-      { x: 130, y: 422 },
-      { x: 1120, y: 422 },
-      { x: 1168, y: 496 },
-      { x: 90, y: 496 },
-    ],
+    spawn: pt(280, 462, 1),
+    walkPoly: [pt(130, 422), pt(1130, 422), pt(1174, 496), pt(90, 496)],
     scaleBand: { minY: 420, maxY: 498, minScale: 0.88, maxScale: 1.02 },
     npcs: [
-      { id: 'mateo', x: 848, y: 450, facing: -1, visibleWhen: (state) => state.flags.stampCollected },
-      { id: 'pilar', x: 1002, y: 454, facing: -1, visibleWhen: (state) => state.flags.stampCollected },
+      { id: 'tomas', x: 752, y: 444, facing: -1, visibleWhen: (s) => s.flags.stampCollected },
+      { id: 'mateo', x: 864, y: 458, facing: -1, visibleWhen: (s) => s.flags.stampCollected },
+      { id: 'pilar', x: 980, y: 448, facing: -1, visibleWhen: (s) => s.flags.stampCollected },
+      { id: 'lucia', x: 1094, y: 460, facing: -1, visibleWhen: (s) => s.flags.stampCollected },
     ],
     hotspots: [
-      {
-        id: 'conservatoryDown',
-        name: 'Conservatory Stairs',
-        verb: 'DESCEND',
-        kind: 'exit',
-        targetScene: 'conservatory',
-        arrival: { x: 970, y: 456, facing: -1 },
-        rect: { x: 52, y: 218, w: 122, h: 224 },
-        stand: { x: 162, y: 458, facing: -1 },
-        pin: { x: 112, y: 256 },
-      },
-      {
-        id: 'sunMosaic',
-        name: 'Sun-Tile Mosaic',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 478, y: 204, w: 234, h: 204 },
-        stand: { x: 562, y: 458, facing: 1 },
-        pin: { x: 594, y: 236 },
-      },
-      {
-        id: 'bronzeBell',
-        name: 'Guild Vespers Bell',
-        verb: 'EXAMINE',
-        kind: 'object',
-        rect: { x: 256, y: 118, w: 112, h: 126 },
-        stand: { x: 318, y: 452, facing: -1 },
-        pin: { x: 312, y: 168 },
-      },
-      {
-        id: 'mateoLoggia',
-        name: 'Master Mateo',
-        verb: 'CONFRONT',
-        kind: 'npc',
-        rect: { x: 800, y: 284, w: 98, h: 174 },
-        stand: { x: 676, y: 458, facing: 1 },
-        pin: { x: 848, y: 296 },
-        activeWhen: (state) => state.flags.stampCollected,
-      },
-      {
-        id: 'pilarLoggia',
-        name: 'Doña Pilar',
-        verb: 'CONFRONT',
-        kind: 'npc',
-        rect: { x: 954, y: 282, w: 96, h: 180 },
-        stand: { x: 742, y: 460, facing: 1 },
-        pin: { x: 1002, y: 294 },
-        activeWhen: (state) => state.flags.stampCollected,
-      },
+      hs('scriptoriumDown', 'Glaze Scriptorium', 'DESCEND', 'exit', rect(52, 218, 122, 224), pt(162, 458, -1), pt(112, 256), {
+        targetScene: 'scriptorium', arrival: pt(1018, 462, -1),
+      }),
+      hs('bronzeBell', 'Guild Vespers Bell', 'EXAMINE', 'object', rect(248, 116, 114, 126), pt(306, 452, -1), pt(304, 168)),
+      hs('sunMosaic', 'Sun-Tile Mosaic', 'EXAMINE', 'object', rect(468, 204, 224, 204), pt(546, 458, 1), pt(580, 236)),
+      hs('tomasLoggia', 'Apprentice Tomás', 'CONFRONT', 'npc', rect(706, 286, 92, 166), pt(644, 456, 1), pt(752, 296), {
+        activeWhen: (s) => s.flags.stampCollected,
+      }),
+      hs('mateoLoggia', 'Master Mateo', 'CONFRONT', 'npc', rect(816, 286, 96, 176), pt(676, 460, 1), pt(864, 296), {
+        activeWhen: (s) => s.flags.stampCollected,
+      }),
+      hs('pilarLoggia', 'Doña Pilar', 'CONFRONT', 'npc', rect(932, 282, 94, 174), pt(706, 458, 1), pt(980, 292), {
+        activeWhen: (s) => s.flags.stampCollected,
+      }),
+      hs('luciaLoggia', 'Guild Notary Lucia', 'CONFRONT', 'npc', rect(1046, 282, 96, 180), pt(726, 462, 1), pt(1094, 292), {
+        activeWhen: (s) => s.flags.stampCollected,
+      }),
     ],
   },
 };
 
 export function getActiveHotspots(sceneId, state) {
   const scene = SCENES[sceneId];
-  if (!scene) return [];
-  return scene.hotspots.filter((h) => !h.activeWhen || h.activeWhen(state));
+  return scene ? scene.hotspots.filter((h) => !h.activeWhen || h.activeWhen(state)) : [];
 }
 
 export function getVisibleNpcs(sceneId, state) {
   const scene = SCENES[sceneId];
-  if (!scene) return [];
-  return scene.npcs.filter((n) => !n.visibleWhen || n.visibleWhen(state));
+  return scene ? scene.npcs.filter((n) => !n.visibleWhen || n.visibleWhen(state)) : [];
 }
