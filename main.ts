@@ -29,8 +29,7 @@ function copyTreeNormalized(srcDir: string, dstDir: string): void {
   }
 }
 
-mkdirSync(out, { recursive: true, mode: 0o755 });
-chmodSync(out, 0o755);
+if (!existsSync(out)) mkdirSync(out, { recursive: true, mode: 0o755 });
 copyTreeNormalized(join(here, 'game'), join(out, 'game'));
 const shotsSrc = join(here, 'screenshots');
 const shotsDst = join(out, 'screenshots');
